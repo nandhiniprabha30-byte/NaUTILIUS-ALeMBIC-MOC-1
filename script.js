@@ -22,6 +22,8 @@
   const ventAlembicBtn = document.getElementById("ventAlembicBtn");
   const vaporRateSlider = document.getElementById("vaporRateSlider");
   const autoVaporBtn = document.getElementById("autoVaporBtn");
+  const condenseBtn = document.getElementById("condenseBtn");
+  const liquidVal = document.getElementById("liquidVal");
 
   const W = canvas.width;
   const H = canvas.height;
@@ -35,6 +37,7 @@
   const alembic = {
     a: 50,
     b: 50,
+    liquid: 0,
     flowDir: 0,
     flowTimer: 0,
     vaporRate: 12,
@@ -45,6 +48,7 @@
   function updateAlembicHud() {
     chamberAVal.textContent = `${Math.round(alembic.a)}%`;
     chamberBVal.textContent = `${Math.round(alembic.b)}%`;
+    liquidVal.textContent = `${Math.round(alembic.liquid)}%`;
   }
 
   function transferBallast(from, to, amount) {
@@ -70,6 +74,22 @@
     alembic.b = Math.max(10, alembic.b - 15);
     alembic.flowTimer = 0.35;
     spawnParticles(W / 2, 110, "#bae6fd", 14, 130);
+    updateAlembicHud();
+  }
+
+  function condenseVapor() {
+    const takeA = Math.min(alembic.a, 10);
+    const takeB = Math.min(alembic.b, 10);
+    const total = takeA + takeB;
+    if (total <= 0) return;
+    alembic.a -= takeA;
+    alembic.b -= takeB;
+    alembic.liquid = Math.min(100, alembic.liquid + total * 0.75);
+    if (state === "playing") {
+      score += 10;
+      updateHud();
+    }
+    spawnParticles(W / 2, 145, "#22d3ee", 12, 110);
     updateAlembicHud();
   }
 
@@ -172,6 +192,7 @@
   pumpBABtn.addEventListener("click", () => transferBallast("b", "a", 15));
   equalizeBtn.addEventListener("click", equalizeAlembic);
   ventAlembicBtn.addEventListener("click", ventAlembic);
+  condenseBtn.addEventListener("click", condenseVapor);
 
   vaporRateSlider.addEventListener("input", (e) => {
     alembic.vaporRate = Number(e.target.value) || 0;
@@ -354,6 +375,13 @@
       vaporGrad.addColorStop(1, "rgba(56, 189, 248, 0.45)");
       ctx.fillStyle = vaporGrad;
       ctx.fillRect(ch.x + 3, cy + chH - 3 - fillH, chW - 6, fillH);
+
+      // Condensed liquid fraction at chamber base
+      const liqH = (alembic.liquid / 100) * (chH - 6) * 0.45;
+      if (liqH > 0) {
+        ctx.fillStyle = "rgba(6, 182, 212, 0.85)";
+        ctx.fillRect(ch.x + 3, cy + chH - 3 - liqH, chW - 6, liqH);
+      }
 
       // Label above chamber
       ctx.fillStyle = "#94a3b8";
@@ -672,6 +700,13 @@
       ctx.fillStyle = vaporGrad;
       ctx.fillRect(ch.x + 3, cy + chH - 3 - fillH, chW - 6, fillH);
 
+      // Condensed liquid fraction at chamber base
+      const liqH = (alembic.liquid / 100) * (chH - 6) * 0.45;
+      if (liqH > 0) {
+        ctx.fillStyle = "rgba(6, 182, 212, 0.85)";
+        ctx.fillRect(ch.x + 3, cy + chH - 3 - liqH, chW - 6, liqH);
+      }
+
       // Label above chamber
       ctx.fillStyle = "#94a3b8";
       ctx.font = "bold 10px Segoe UI, sans-serif";
@@ -925,6 +960,7 @@
   pumpBABtn.addEventListener("click", () => transferBallast("b", "a", 15));
   equalizeBtn.addEventListener("click", equalizeAlembic);
   ventAlembicBtn.addEventListener("click", ventAlembic);
+  condenseBtn.addEventListener("click", condenseVapor);
 
   vaporRateSlider.addEventListener("input", (e) => {
     alembic.vaporRate = Number(e.target.value) || 0;
