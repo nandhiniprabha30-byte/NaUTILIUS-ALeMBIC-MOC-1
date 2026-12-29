@@ -47,6 +47,7 @@
     pressure: 35,
     flaskProgress: 0,
     flasksFilled: 0,
+    pureRun: true,
     flowDir: 0,
     flowTimer: 0,
     vaporRate: 12,
@@ -63,8 +64,9 @@
     pressureVal.textContent = `${Math.round(alembic.pressure)} PSI`;
     pressureVal.style.color = alembic.pressure >= 80 ? "#f43f5e" : alembic.pressure >= 65 ? "#f59e0b" : "#38bdf8";
     flaskVal.textContent = `${alembic.flasksFilled} (${Math.round(alembic.flaskProgress)}%)`;
-    objectiveVal.textContent = `${Math.min(3, alembic.flasksFilled)} / 3 Flasks`;
-    objectiveVal.style.color = alembic.flasksFilled >= 3 ? "#22c55e" : "#38bdf8";
+    const purityTag = alembic.pureRun ? "PURE" : "WARN";
+    objectiveVal.textContent = `${Math.min(3, alembic.flasksFilled)} / 3 ${purityTag}`;
+    objectiveVal.style.color = alembic.flasksFilled >= 3 ? "#22c55e" : alembic.pureRun ? "#38bdf8" : "#f59e0b";
   }
 
   function transferBallast(from, to, amount) {
@@ -123,6 +125,9 @@
         score += 50;
       }
       spawnParticles(rightXFixed(), 130, "#a855f7", 16, 150);
+      if (state === "playing" && selectedLevel === 1 && alembic.flasksFilled >= 3 && alembic.pureRun) {
+        triggerLevelComplete();
+      }
     }
     if (state === "playing") {
       score += 10;
@@ -359,6 +364,20 @@
     }
   }
 
+  function triggerLevelComplete() {
+    state = "gameover";
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(BEST_KEY, String(bestScore));
+    }
+    updateHud();
+    overlayTitle.textContent = "PURE ELIXIRS ISOLATED";
+    overlayDesc.textContent = `Level 1 Objective Complete! You isolated 3 pure elixirs without overheating or crossing the pressure redline. Score: ${score}.`;
+    startBtn.textContent = "PLAY AGAIN";
+    levelSelect.style.display = "flex";
+    overlay.classList.remove("hidden");
+  }
+
   function triggerGameOver() {
     state = "gameover";
     if (score > bestScore) {
@@ -578,6 +597,7 @@
     const heatGain = (1.6 + (alembic.autoVapor ? alembic.vaporRate * 0.08 : 0)) * dt;
     alembic.temp = Math.min(120, alembic.temp + heatGain);
     if (alembic.temp >= 100) {
+      alembic.pureRun = false;
       player.hull = Math.max(0, player.hull - 3 * dt);
       updateHud();
       if (player.hull <= 0) {
@@ -587,6 +607,9 @@
     }
     // Pressure rises with operation & heat; vent/cool/condense to lower it
     alembic.pressure = Math.min(100, alembic.pressure + (1.2 + alembic.temp * 0.015) * dt);
+    if (alembic.pressure >= 80) {
+      alembic.pureRun = false;
+    }
     if (alembic.pressure >= 85) {
       player.hull = Math.max(0, player.hull - 2.5 * dt);
       updateHud();
