@@ -1,0 +1,525 @@
+(() => {
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const scoreEl = document.getElementById("scoreVal");
+  const bestEl = document.getElementById("bestVal");
+  const waveEl = document.getElementById("waveVal");
+  const hullFillEl = document.getElementById("hullFill");
+  const overlay = document.getElementById("overlay");
+  const overlayTitle = document.getElementById("overlayTitle");
+  const overlayDesc = document.getElementById("overlayDesc");
+  const startBtn = document.getElementById("startBtn");
+
+  const W = canvas.width;
+  const H = canvas.height;
+  const BEST_KEY = "harpoon_abyss_best_v1";
+
+  let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+  bestEl.textContent = bestScore;
+
+  const keys = new Set();
+  const mouse = { x: W / 2, y: H / 2, down: false };
+
+  let state = "menu"; // menu | playing | paused | gameover
+  let score = 0;
+  let wave = 1;
+  let shakeTime = 0;
+  let lastTime = 0;
+  let spawnTimer = 0;
+  let waveTimer = 0;
+
+  const player = {
+    x: W / 2,
+    y: H / 2,
+    vx: 0,
+    vy: 0,
+    radius: 18,
+    angle: 0,
+    hull: 100,
+    maxHull: 100,
+    invuln: 0,
+    cooldown: 0,
+  };
+
+  let harpoons = [];
+  let enemies = [];
+  let pearls = [];
+  let particles = [];
+  let bubbles = [];
+
+  function initBubbles() {
+    bubbles = Array.from({ length: 36 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 1.5 + Math.random() * 4,
+      speed: 18 + Math.random() * 35,
+      alpha: 0.12 + Math.random() * 0.28,
+    }));
+  }
+
+  function resetGame() {
+    score = 0;
+    wave = 1;
+    shakeTime = 0;
+    spawnTimer = 0.6;
+    waveTimer = 0;
+
+    player.x = W / 2;
+    player.y = H / 2;
+    player.vx = 0;
+    player.vy = 0;
+    player.hull = player.maxHull;
+    player.invuln = 0;
+    player.cooldown = 0;
+
+    harpoons = [];
+    enemies = [];
+    pearls = [];
+    particles = [];
+    initBubbles();
+    updateHud();
+  }
+
+  function updateHud() {
+    scoreEl.textContent = score;
+    bestEl.textContent = bestScore;
+    waveEl.textContent = wave;
+    const pct = Math.max(0, Math.min(100, (player.hull / player.maxHull) * 100));
+    hullFillEl.style.width = `${pct}%`;
+    if (pct > 50) {
+      hullFillEl.style.background = "linear-gradient(90deg, #22c55e, #38bdf8)";
+    } else if (pct > 25) {
+      hullFillEl.style.background = "linear-gradient(90deg, #f59e0b, #eab308)";
+    } else {
+      hullFillEl.style.background = "linear-gradient(90deg, #ef4444, #f43f5e)";
+    }
+  }
+
+  function spawnParticles(x, y, color, count = 12, speed = 150) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (0.3 + Math.random() * 0.7) * speed;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 0.35 + Math.random() * 0.35,
+        maxLife: 0.7,
+        r: 2 + Math.random() * 3.5,
+        color,
+      });
+    }
+  }
+
+  function spawnEnemy() {
+    const edge = Math.floor(Math.random() * 4);
+    let x, y;
+    const margin = 36;
+    if (edge === 0) {
+      x = Math.random() * W;
+      y = -margin;
+    } else if (edge === 1) {
+      x = W + margin;
+      y = Math.random() * H;
+    } else if (edge === 2) {
+      x = Math.random() * W;
+      y = H + margin;
+    } else {
+      x = -margin;
+      y = Math.random() * H;
+    }
+
+    const roll = Math.random();
+    const isBrute = roll > 0.78 && wave >= 2;
+    const isDart = roll < 0.28;
+
+    enemies.push({
+      x,
+      y,
+      radius: isBrute ? 24 : isDart ? 12 : 17,
+      speed: (isBrute ? 62 : isDart ? 145 : 95) + wave * 6,
+      hp: isBrute ? 3 : 1,
+      maxHp: isBrute ? 3 : 1,
+      color: isBrute ? "#f43f5e" : isDart ? "#a855f7" : "#fb923c",
+      points: isBrute ? 35 : isDart ? 20 : 15,
+      wobble: Math.random() * Math.PI * 2,
+    });
+  }
+
+  function fireHarpoon() {
+    if (player.cooldown > 0) return;
+    player.cooldown = 0.22;
+    const speed = 560;
+    const dx = Math.cos(player.angle);
+    const dy = Math.sin(player.angle);
+    harpoons.push({
+      x: player.x + dx * (player.radius + 6),
+      y: player.y + dy * (player.radius + 6),
+      vx: dx * speed,
+      vy: dy * speed,
+      angle: player.angle,
+      life: 1.4,
+    });
+    spawnParticles(player.x + dx * 20, player.y + dy * 20, "#38bdf8", 5, 90);
+  }
+
+  function startGame() {
+    resetGame();
+    state = "playing";
+    overlay.classList.add("hidden");
+  }
+
+  function togglePause() {
+    if (state === "playing") {
+      state = "paused";
+      overlayTitle.textContent = "PAUSED";
+      overlayDesc.textContent = "Press P or click below to resume your dive.";
+      startBtn.textContent = "RESUME";
+      overlay.classList.remove("hidden");
+    } else if (state === "paused") {
+      state = "playing";
+      overlay.classList.add("hidden");
+    }
+  }
+
+  function triggerGameOver() {
+    state = "gameover";
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(BEST_KEY, String(bestScore));
+    }
+    updateHud();
+    overlayTitle.textContent = "HULL BREACHED";
+    overlayDesc.textContent = `You reached Wave ${wave} with a final score of ${score}.`;
+    startBtn.textContent = "DIVE AGAIN";
+    overlay.classList.remove("hidden");
+  }
+
+  function update(dt) {
+    // Bubbles always drift
+    for (const b of bubbles) {
+      b.y -= b.speed * dt;
+      if (b.y < -10) {
+        b.y = H + 10;
+        b.x = Math.random() * W;
+      }
+    }
+
+    if (state !== "playing") return;
+
+    waveTimer += dt;
+    if (waveTimer >= 18) {
+      waveTimer = 0;
+      wave += 1;
+      updateHud();
+      spawnParticles(player.x, player.y, "#fde047", 18, 180);
+    }
+
+    // Player movement
+    let ax = 0;
+    let ay = 0;
+    if (keys.has("KeyW") || keys.has("ArrowUp")) ay -= 1;
+    if (keys.has("KeyS") || keys.has("ArrowDown")) ay += 1;
+    if (keys.has("KeyA") || keys.has("ArrowLeft")) ax -= 1;
+    if (keys.has("KeyD") || keys.has("ArrowRight")) ax += 1;
+
+    if (ax !== 0 || ay !== 0) {
+      const len = Math.hypot(ax, ay);
+      ax /= len;
+      ay /= len;
+    }
+
+    const accel = 1150;
+    const damping = 0.88;
+    player.vx = (player.vx + ax * accel * dt) * Math.pow(damping, dt * 60);
+    player.vy = (player.vy + ay * accel * dt) * Math.pow(damping, dt * 60);
+
+    player.x = Math.max(player.radius, Math.min(W - player.radius, player.x + player.vx * dt));
+    player.y = Math.max(player.radius, Math.min(H - player.radius, player.y + player.vy * dt));
+    player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+
+    if (player.cooldown > 0) player.cooldown -= dt;
+    if (player.invuln > 0) player.invuln -= dt;
+    if (shakeTime > 0) shakeTime -= dt;
+
+    if (mouse.down || keys.has("Space")) {
+      fireHarpoon();
+    }
+
+    // Spawn enemies
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnEnemy();
+      spawnTimer = Math.max(0.32, 1.35 - wave * 0.1);
+    }
+
+    // Update harpoons
+    for (let i = harpoons.length - 1; i >= 0; i--) {
+      const h = harpoons[i];
+      h.x += h.vx * dt;
+      h.y += h.vy * dt;
+      h.life -= dt;
+      if (h.life <= 0 || h.x < -30 || h.x > W + 30 || h.y < -30 || h.y > H + 30) {
+        harpoons.splice(i, 1);
+      }
+    }
+
+    // Update enemies
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      e.wobble += dt * 4;
+      const ang = Math.atan2(player.y - e.y, player.x - e.x);
+      e.x += Math.cos(ang) * e.speed * dt;
+      e.y += Math.sin(ang) * e.speed * dt;
+
+      // Harpoon collision
+      let hit = false;
+      for (let j = harpoons.length - 1; j >= 0; j--) {
+        const h = harpoons[j];
+        if (Math.hypot(h.x - e.x, h.y - e.y) < e.radius + 6) {
+          harpoons.splice(j, 1);
+          e.hp -= 1;
+          spawnParticles(h.x, h.y, e.color, 7, 120);
+          if (e.hp <= 0) {
+            score += e.points;
+            if (score > bestScore) {
+              bestScore = score;
+              localStorage.setItem(BEST_KEY, String(bestScore));
+            }
+            spawnParticles(e.x, e.y, e.color, 16, 190);
+            if (Math.random() < 0.28) {
+              pearls.push({ x: e.x, y: e.y, r: 8, life: 9 });
+            }
+            enemies.splice(i, 1);
+            updateHud();
+            hit = true;
+          }
+          break;
+        }
+      }
+      if (hit) continue;
+
+      // Player collision
+      if (player.invuln <= 0 && Math.hypot(player.x - e.x, player.y - e.y) < player.radius + e.radius - 2) {
+        player.hull -= 20;
+        player.invuln = 0.85;
+        shakeTime = 0.22;
+        spawnParticles(player.x, player.y, "#f43f5e", 18, 200);
+        enemies.splice(i, 1);
+        updateHud();
+        if (player.hull <= 0) {
+          triggerGameOver();
+          return;
+        }
+      }
+    }
+
+    // Update pearls
+    for (let i = pearls.length - 1; i >= 0; i--) {
+      const p = pearls[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        pearls.splice(i, 1);
+        continue;
+      }
+      if (Math.hypot(player.x - p.x, player.y - p.y) < player.radius + p.r + 4) {
+        score += 25;
+        player.hull = Math.min(player.maxHull, player.hull + 10);
+        spawnParticles(p.x, p.y, "#fde047", 12, 140);
+        pearls.splice(i, 1);
+        updateHud();
+      }
+    }
+
+    // Update particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+  }
+
+  function draw() {
+    ctx.save();
+    if (shakeTime > 0) {
+      const mag = 6 * (shakeTime / 0.22);
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+
+    // Ocean gradient
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#05192d");
+    grad.addColorStop(1, "#020810");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle grid
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.05)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 60) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+    for (let y = 0; y < H; y += 60) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+
+    // Bubbles
+    for (const b of bubbles) {
+      ctx.fillStyle = `rgba(186, 230, 253, ${b.alpha})`;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Pearls
+    for (const p of pearls) {
+      ctx.save();
+      ctx.fillStyle = "#fde047";
+      ctx.shadowColor = "#fde047";
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Harpoons
+    for (const h of harpoons) {
+      ctx.save();
+      ctx.translate(h.x, h.y);
+      ctx.rotate(h.angle);
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-12, 0);
+      ctx.lineTo(10, 0);
+      ctx.stroke();
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.moveTo(14, 0);
+      ctx.lineTo(6, -4);
+      ctx.lineTo(6, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Enemies
+    for (const e of enemies) {
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      ctx.fillStyle = e.color;
+      ctx.shadowColor = e.color;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(0, 0, e.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tentacle/fin accent
+      ctx.strokeStyle = "rgba(255,255,255,0.45)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, e.radius * 0.55, e.wobble, e.wobble + Math.PI);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Player submersible
+    if (player.invuln <= 0 || Math.floor(player.invuln * 16) % 2 === 0) {
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(player.angle);
+
+      // Glow
+      ctx.shadowColor = "#38bdf8";
+      ctx.shadowBlur = 16;
+
+      // Hull body
+      ctx.fillStyle = "#0ea5e9";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, player.radius + 4, player.radius - 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cockpit dome
+      ctx.fillStyle = "#bae6fd";
+      ctx.beginPath();
+      ctx.arc(6, 0, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Harpoon launcher barrel
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(player.radius - 2, -2.5, 12, 5);
+      ctx.restore();
+    }
+
+    // Particles
+    for (const pt of particles) {
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0);
+    lastTime = ts;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  // Input listeners
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "KeyP") {
+      togglePause();
+      return;
+    }
+    keys.add(e.code);
+  });
+
+  window.addEventListener("keyup", (e) => {
+    keys.delete(e.code);
+  });
+
+  canvas.addEventListener("mousemove", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = W / rect.width;
+    const scaleY = H / rect.height;
+    mouse.x = (e.clientX - rect.left) * scaleX;
+    mouse.y = (e.clientY - rect.top) * scaleY;
+  });
+
+  canvas.addEventListener("mousedown", () => {
+    mouse.down = true;
+  });
+
+  window.addEventListener("mouseup", () => {
+    mouse.down = false;
+  });
+
+  startBtn.addEventListener("click", () => {
+    if (state === "paused") {
+      togglePause();
+    } else {
+      startGame();
+    }
+  });
+
+  initBubbles();
+  requestAnimationFrame(loop);
+})();
