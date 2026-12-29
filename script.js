@@ -24,6 +24,7 @@
   const autoVaporBtn = document.getElementById("autoVaporBtn");
   const condenseBtn = document.getElementById("condenseBtn");
   const liquidVal = document.getElementById("liquidVal");
+  const flaskVal = document.getElementById("flaskVal");
 
   const W = canvas.width;
   const H = canvas.height;
@@ -38,6 +39,8 @@
     a: 50,
     b: 50,
     liquid: 0,
+    flaskProgress: 0,
+    flasksFilled: 0,
     flowDir: 0,
     flowTimer: 0,
     vaporRate: 12,
@@ -49,6 +52,7 @@
     chamberAVal.textContent = `${Math.round(alembic.a)}%`;
     chamberBVal.textContent = `${Math.round(alembic.b)}%`;
     liquidVal.textContent = `${Math.round(alembic.liquid)}%`;
+    flaskVal.textContent = `${alembic.flasksFilled} (${Math.round(alembic.flaskProgress)}%)`;
   }
 
   function transferBallast(from, to, amount) {
@@ -84,13 +88,27 @@
     if (total <= 0) return;
     alembic.a -= takeA;
     alembic.b -= takeB;
-    alembic.liquid = Math.min(100, alembic.liquid + total * 0.75);
+    const gained = total * 0.75;
+    alembic.liquid = Math.min(100, alembic.liquid + gained);
+    alembic.flaskProgress += gained * 2;
+    if (alembic.flaskProgress >= 100) {
+      alembic.flaskProgress -= 100;
+      alembic.flasksFilled += 1;
+      if (state === "playing") {
+        score += 50;
+      }
+      spawnParticles(rightXFixed(), 130, "#a855f7", 16, 150);
+    }
     if (state === "playing") {
       score += 10;
       updateHud();
     }
     spawnParticles(W / 2, 145, "#22d3ee", 12, 110);
     updateAlembicHud();
+  }
+
+  function rightXFixed() {
+    return W / 2 + 45 + 46;
   }
 
   let selectedLevel = 1;
@@ -394,6 +412,34 @@
       ctx.font = "bold 13px Segoe UI, sans-serif";
       ctx.fillText(`${Math.round(ch.level)}%`, ch.x + chW / 2, cy + chH / 2 + 4);
     });
+
+    // Collection flasks to receive condensed elixirs
+    for (let f = 0; f < 3; f++) {
+      const fx = rightX + chW + 24 + f * 30;
+      const fy = cy + 22;
+      const fw = 20;
+      const fh = 42;
+      const isFilled = f < alembic.flasksFilled;
+      const isCurrent = f === alembic.flasksFilled % 3 && !isFilled;
+      const pct = isFilled ? 100 : isCurrent ? alembic.flaskProgress : 0;
+
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.strokeStyle = isFilled ? "#a855f7" : "rgba(148, 163, 184, 0.5)";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(fx, fy, fw, fh);
+      ctx.strokeRect(fx, fy, fw, fh);
+
+      if (pct > 0) {
+        const fhFill = (pct / 100) * (fh - 4);
+        ctx.fillStyle = isFilled ? "#a855f7" : "#22d3ee";
+        ctx.fillRect(fx + 2, fy + fh - 2 - fhFill, fw - 4, fhFill);
+      }
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "bold 9px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`${Math.round(pct)}%`, fx + fw / 2, fy + fh + 11);
+    }
 
     // Bubbles always drift
     for (const b of bubbles) {
@@ -718,6 +764,34 @@
       ctx.font = "bold 13px Segoe UI, sans-serif";
       ctx.fillText(`${Math.round(ch.level)}%`, ch.x + chW / 2, cy + chH / 2 + 4);
     });
+
+    // Collection flasks to receive condensed elixirs
+    for (let f = 0; f < 3; f++) {
+      const fx = rightX + chW + 24 + f * 30;
+      const fy = cy + 22;
+      const fw = 20;
+      const fh = 42;
+      const isFilled = f < alembic.flasksFilled;
+      const isCurrent = f === alembic.flasksFilled % 3 && !isFilled;
+      const pct = isFilled ? 100 : isCurrent ? alembic.flaskProgress : 0;
+
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.strokeStyle = isFilled ? "#a855f7" : "rgba(148, 163, 184, 0.5)";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(fx, fy, fw, fh);
+      ctx.strokeRect(fx, fy, fw, fh);
+
+      if (pct > 0) {
+        const fhFill = (pct / 100) * (fh - 4);
+        ctx.fillStyle = isFilled ? "#a855f7" : "#22d3ee";
+        ctx.fillRect(fx + 2, fy + fh - 2 - fhFill, fw - 4, fhFill);
+      }
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "bold 9px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`${Math.round(pct)}%`, fx + fw / 2, fy + fh + 11);
+    }
 
     // Bubbles
     for (const b of bubbles) {
