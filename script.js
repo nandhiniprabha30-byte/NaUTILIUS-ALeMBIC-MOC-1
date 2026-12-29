@@ -23,7 +23,9 @@
   const vaporRateSlider = document.getElementById("vaporRateSlider");
   const autoVaporBtn = document.getElementById("autoVaporBtn");
   const condenseBtn = document.getElementById("condenseBtn");
+  const coolBtn = document.getElementById("coolBtn");
   const liquidVal = document.getElementById("liquidVal");
+  const tempVal = document.getElementById("tempVal");
   const flaskVal = document.getElementById("flaskVal");
 
   const W = canvas.width;
@@ -39,6 +41,7 @@
     a: 50,
     b: 50,
     liquid: 0,
+    temp: 28,
     flaskProgress: 0,
     flasksFilled: 0,
     flowDir: 0,
@@ -52,6 +55,8 @@
     chamberAVal.textContent = `${Math.round(alembic.a)}%`;
     chamberBVal.textContent = `${Math.round(alembic.b)}%`;
     liquidVal.textContent = `${Math.round(alembic.liquid)}%`;
+    tempVal.textContent = `${Math.round(alembic.temp)}°C`;
+    tempVal.style.color = alembic.temp >= 95 ? "#f43f5e" : alembic.temp >= 70 ? "#f59e0b" : "#38bdf8";
     flaskVal.textContent = `${alembic.flasksFilled} (${Math.round(alembic.flaskProgress)}%)`;
   }
 
@@ -81,7 +86,17 @@
     updateAlembicHud();
   }
 
+  function coolAlembic() {
+    alembic.temp = Math.max(20, alembic.temp - 18);
+    spawnParticles(W / 2, 115, "#bae6fd", 10, 100);
+    updateAlembicHud();
+  }
+
   function condenseVapor() {
+    if (alembic.temp >= 100) {
+      spawnParticles(W / 2, 110, "#f43f5e", 10, 120);
+      return;
+    }
     const takeA = Math.min(alembic.a, 10);
     const takeB = Math.min(alembic.b, 10);
     const total = takeA + takeB;
@@ -211,6 +226,7 @@
   equalizeBtn.addEventListener("click", equalizeAlembic);
   ventAlembicBtn.addEventListener("click", ventAlembic);
   condenseBtn.addEventListener("click", condenseVapor);
+  coolBtn.addEventListener("click", coolAlembic);
 
   vaporRateSlider.addEventListener("input", (e) => {
     alembic.vaporRate = Number(e.target.value) || 0;
@@ -441,6 +457,22 @@
       ctx.fillText(`${Math.round(pct)}%`, fx + fw / 2, fy + fh + 11);
     }
 
+    // Temperature gauge bar
+    const gx = leftX - 28;
+    const gy = cy + 6;
+    const gw = 12;
+    const gh = chH - 12;
+    const tempPct = Math.max(0, Math.min(1, (alembic.temp - 20) / 100));
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.strokeStyle = alembic.temp >= 100 ? "#f43f5e" : "rgba(148, 163, 184, 0.5)";
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(gx, gy, gw, gh);
+    ctx.strokeRect(gx, gy, gw, gh);
+
+    const tFill = tempPct * (gh - 4);
+    ctx.fillStyle = alembic.temp >= 100 ? "#f43f5e" : alembic.temp >= 70 ? "#f59e0b" : "#38bdf8";
+    ctx.fillRect(gx + 2, gy + gh - 2 - tFill, gw - 4, tFill);
+
     // Bubbles always drift
     for (const b of bubbles) {
       b.y -= b.speed * dt;
@@ -467,6 +499,19 @@
         updateAlembicHud();
       }
     }
+
+    // Temperature rises during operation; cool down when needed to prevent flask overheating
+    const heatGain = (1.6 + (alembic.autoVapor ? alembic.vaporRate * 0.08 : 0)) * dt;
+    alembic.temp = Math.min(120, alembic.temp + heatGain);
+    if (alembic.temp >= 100) {
+      player.hull = Math.max(0, player.hull - 3 * dt);
+      updateHud();
+      if (player.hull <= 0) {
+        triggerGameOver();
+        return;
+      }
+    }
+    updateAlembicHud();
 
     waveTimer += dt;
     if (waveTimer >= 18) {
@@ -793,6 +838,22 @@
       ctx.fillText(`${Math.round(pct)}%`, fx + fw / 2, fy + fh + 11);
     }
 
+    // Temperature gauge bar
+    const gx = leftX - 28;
+    const gy = cy + 6;
+    const gw = 12;
+    const gh = chH - 12;
+    const tempPct = Math.max(0, Math.min(1, (alembic.temp - 20) / 100));
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.strokeStyle = alembic.temp >= 100 ? "#f43f5e" : "rgba(148, 163, 184, 0.5)";
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(gx, gy, gw, gh);
+    ctx.strokeRect(gx, gy, gw, gh);
+
+    const tFill = tempPct * (gh - 4);
+    ctx.fillStyle = alembic.temp >= 100 ? "#f43f5e" : alembic.temp >= 70 ? "#f59e0b" : "#38bdf8";
+    ctx.fillRect(gx + 2, gy + gh - 2 - tFill, gw - 4, tFill);
+
     // Bubbles
     for (const b of bubbles) {
       b.y -= b.speed * dt;
@@ -1035,6 +1096,7 @@
   equalizeBtn.addEventListener("click", equalizeAlembic);
   ventAlembicBtn.addEventListener("click", ventAlembic);
   condenseBtn.addEventListener("click", condenseVapor);
+  coolBtn.addEventListener("click", coolAlembic);
 
   vaporRateSlider.addEventListener("input", (e) => {
     alembic.vaporRate = Number(e.target.value) || 0;

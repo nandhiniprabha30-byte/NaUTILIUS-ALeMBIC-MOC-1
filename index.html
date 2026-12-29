@@ -83,6 +83,7 @@
         <button id="pumpBABtn" type="button" class="ctrl-btn">B → A</button>
         <button id="ventAlembicBtn" type="button" class="ctrl-btn ctrl-warn">VENT</button>
         <button id="condenseBtn" type="button" class="ctrl-btn">CONDENSE</button>
+        <button id="coolBtn" type="button" class="ctrl-btn">COOL</button>
         <label class="vapor-control">
           <span>VAPOR FLOW</span>
           <input id="vaporRateSlider" type="range" min="0" max="30" value="12" />
@@ -92,6 +93,10 @@
       <div class="alembic-readout">
         <span class="label">LIQUID</span>
         <span id="liquidVal" class="value">0%</span>
+      </div>
+      <div class="alembic-readout">
+        <span class="label">TEMP</span>
+        <span id="tempVal" class="value">28°C</span>
       </div>
       <div class="alembic-readout">
         <span class="label">ELIXIR FLASKS</span>
