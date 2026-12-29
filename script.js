@@ -178,13 +178,25 @@
   const FLOOR_Y = H - 34;
   const WALL_WIDTH = 34;
 
-  const platforms = [
-    { x: 110, y: 410, w: 170, h: 16, safe: true },
-    { x: 365, y: 330, w: 170, h: 16, baseX: 365, rangeX: 95, speed: 1.5, phase: 0, dx: 0 },
-    { x: 620, y: 410, w: 170, h: 16, safe: true },
-    { x: 200, y: 230, w: 150, h: 16, baseY: 230, rangeY: 45, speed: 1.8, phase: 1.2, dy: 0 },
-    { x: 550, y: 230, w: 150, h: 16, baseX: 550, rangeX: 70, speed: 1.4, phase: 2.1, dx: 0 },
-  ];
+  const LEVEL_PLATFORMS = {
+    1: [
+      { x: 110, y: 410, w: 170, h: 16, safe: true },
+      { x: 365, y: 330, w: 170, h: 16, baseX: 365, rangeX: 95, speed: 1.5, phase: 0, dx: 0 },
+      { x: 620, y: 410, w: 170, h: 16, safe: true },
+      { x: 200, y: 230, w: 150, h: 16, baseY: 230, rangeY: 45, speed: 1.8, phase: 1.2, dy: 0 },
+      { x: 550, y: 230, w: 150, h: 16, baseX: 550, rangeX: 70, speed: 1.4, phase: 2.1, dx: 0 },
+    ],
+    2: [
+      { x: 80, y: 420, w: 135, h: 16, safe: true },
+      { x: 280, y: 355, w: 130, h: 16, baseX: 280, rangeX: 85, speed: 2.1, phase: 0.4, dx: 0 },
+      { x: 520, y: 355, w: 130, h: 16, baseX: 520, rangeX: 85, speed: 2.1, phase: 3.5, dx: 0 },
+      { x: 690, y: 420, w: 130, h: 16, safe: true },
+      { x: 160, y: 250, w: 120, h: 16, baseY: 250, rangeY: 55, speed: 2.2, phase: 1.0, dy: 0 },
+      { x: 390, y: 195, w: 120, h: 16, baseX: 390, rangeX: 110, speed: 2.4, phase: 2.0, dx: 0 },
+      { x: 620, y: 250, w: 120, h: 16, baseY: 250, rangeY: 55, speed: 2.2, phase: 4.1, dy: 0 },
+    ],
+  };
+  let platforms = LEVEL_PLATFORMS[1].map((p) => ({ ...p }));
 
   const safeZones = [
     { x: 48, y: FLOOR_Y - 6, w: 85, h: 6 },
@@ -256,6 +268,9 @@
     autoVaporBtn.textContent = `AUTO VAPOR: ${alembic.autoVapor ? "ON" : "OFF"}`;
   });
 
+  const layout = LEVEL_PLATFORMS[selectedLevel] || LEVEL_PLATFORMS[2];
+  platforms = layout.map((p) => ({ ...p }));
+  alembic.pressure = selectedLevel >= 2 ? 50 : 35;
   updateAlembicHud();
   initBubbles();
     updateHud();
@@ -609,8 +624,9 @@
         return;
       }
     }
-    // Pressure rises with operation & heat; vent/cool/condense to lower it
-    alembic.pressure = Math.min(100, alembic.pressure + (1.2 + alembic.temp * 0.015) * dt);
+    // Pressure rises with operation & heat (faster in high-pressure Level 2+); vent/cool/condense to lower it
+    const pressureMult = selectedLevel >= 2 ? 1.65 : 1.0;
+    alembic.pressure = Math.min(100, alembic.pressure + (1.2 + alembic.temp * 0.015) * pressureMult * dt);
     if (alembic.pressure >= 80) {
       alembic.pureRun = false;
     }
@@ -834,10 +850,12 @@
       ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
     }
 
-    // Ocean gradient
+    // Ocean gradient (with moving depth gradient in Level 2+)
     const lvl = LEVELS[selectedLevel];
+    const shift = selectedLevel >= 2 ? Math.sin(performance.now() * 0.0012) * 0.14 : 0;
     const grad = ctx.createLinearGradient(0, 0, 0, H);
     grad.addColorStop(0, lvl.topColor);
+    grad.addColorStop(Math.max(0.25, Math.min(0.85, 0.55 + shift)), "#04162b");
     grad.addColorStop(1, lvl.bottomColor);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
