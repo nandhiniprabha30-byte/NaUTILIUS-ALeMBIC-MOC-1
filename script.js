@@ -57,6 +57,7 @@
   const GRAVITY = 680;
   const JUMP_FORCE = -390;
   const FLOOR_Y = H - 34;
+  const WALL_WIDTH = 34;
 
   const platforms = [
     { x: 110, y: 410, w: 170, h: 16 },
@@ -64,6 +65,17 @@
     { x: 620, y: 410, w: 170, h: 16 },
     { x: 200, y: 230, w: 150, h: 16 },
     { x: 550, y: 230, w: 150, h: 16 },
+  ];
+
+  const rocks = [
+    { x: 150, y: FLOOR_Y - 26, w: 54, h: 26 },
+    { x: 425, y: FLOOR_Y - 34, w: 68, h: 34 },
+    { x: 700, y: FLOOR_Y - 24, w: 52, h: 24 },
+  ];
+
+  const vents = [
+    { x: 280, y: FLOOR_Y, w: 32, h: 22 },
+    { x: 590, y: FLOOR_Y, w: 36, h: 26 },
   ];
 
   let harpoons = [];
@@ -262,7 +274,11 @@
     player.vy += GRAVITY * dt;
 
     const prevBottom = player.y + player.radius;
-    player.x = Math.max(player.radius, Math.min(W - player.radius, player.x + player.vx * dt));
+    const prevX = player.x;
+    player.x = Math.max(
+      WALL_WIDTH + player.radius,
+      Math.min(W - WALL_WIDTH - player.radius, player.x + player.vx * dt)
+    );
     player.y += player.vy * dt;
     player.onGround = false;
 
@@ -273,6 +289,24 @@
         player.y = plat.y - player.radius;
         player.vy = 0;
         player.onGround = true;
+      }
+    }
+
+    // Rock collision boundaries
+    for (const rock of rocks) {
+      const closestX = Math.max(rock.x, Math.min(player.x, rock.x + rock.w));
+      const closestY = Math.max(rock.y, Math.min(player.y, rock.y + rock.h));
+      const dx = player.x - closestX;
+      const dy = player.y - closestY;
+      if (dx * dx + dy * dy < player.radius * player.radius) {
+        if (prevBottom <= rock.y + 6 && player.vy >= 0) {
+          player.y = rock.y - player.radius;
+          player.vy = 0;
+          player.onGround = true;
+        } else {
+          player.x = prevX;
+          player.vx = 0;
+        }
       }
     }
 
@@ -431,6 +465,19 @@
       }
     }
 
+    // Abyssal trench walls
+    ctx.fillStyle = "#04121f";
+    ctx.fillRect(0, 0, WALL_WIDTH, H);
+    ctx.fillRect(W - WALL_WIDTH, 0, WALL_WIDTH, H);
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(WALL_WIDTH, 0);
+    ctx.lineTo(WALL_WIDTH, FLOOR_Y);
+    ctx.moveTo(W - WALL_WIDTH, 0);
+    ctx.lineTo(W - WALL_WIDTH, FLOOR_Y);
+    ctx.stroke();
+
     // Seafloor
     ctx.fillStyle = "#082032";
     ctx.fillRect(0, FLOOR_Y, W, H - FLOOR_Y);
@@ -440,6 +487,32 @@
     ctx.moveTo(0, FLOOR_Y);
     ctx.lineTo(W, FLOOR_Y);
     ctx.stroke();
+
+    // Hydrothermal vents
+    for (const vent of vents) {
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.moveTo(vent.x - vent.w / 2, vent.y);
+      ctx.lineTo(vent.x - vent.w / 4, vent.y - vent.h);
+      ctx.lineTo(vent.x + vent.w / 4, vent.y - vent.h);
+      ctx.lineTo(vent.x + vent.w / 2, vent.y);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(249, 115, 22, 0.7)";
+      ctx.fillRect(vent.x - vent.w / 5, vent.y - vent.h - 2, (vent.w * 2) / 5, 4);
+    }
+
+    // Seafloor rocks
+    for (const rock of rocks) {
+      ctx.fillStyle = "#172a3a";
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.3)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(rock.x, rock.y, rock.w, rock.h, 8);
+      ctx.fill();
+      ctx.stroke();
+    }
 
     // Underwater platforms
     for (const plat of platforms) {
