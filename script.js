@@ -336,25 +336,35 @@
       }
     }
 
-    // Draw Chamber A & Chamber B
+    // Draw Chamber A & Chamber B with clear vapor levels
     [
-      { x: leftX, level: alembic.a, label: "A" },
-      { x: rightX, level: alembic.b, label: "B" },
+      { x: leftX, level: alembic.a, label: "CHAMBER A" },
+      { x: rightX, level: alembic.b, label: "CHAMBER B" },
     ].forEach((ch) => {
-      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.5)";
+      ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
       ctx.lineWidth = 2;
       ctx.fillRect(ch.x, cy, chW, chH);
       ctx.strokeRect(ch.x, cy, chW, chH);
 
+      // Vapor fill
       const fillH = (ch.level / 100) * (chH - 6);
-      ctx.fillStyle = "rgba(56, 189, 248, 0.55)";
+      const vaporGrad = ctx.createLinearGradient(0, cy + chH - fillH, 0, cy + chH);
+      vaporGrad.addColorStop(0, "rgba(186, 230, 253, 0.75)");
+      vaporGrad.addColorStop(1, "rgba(56, 189, 248, 0.45)");
+      ctx.fillStyle = vaporGrad;
       ctx.fillRect(ch.x + 3, cy + chH - 3 - fillH, chW - 6, fillH);
 
-      ctx.fillStyle = "#e2e8f0";
-      ctx.font = "bold 12px Segoe UI, sans-serif";
+      // Label above chamber
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "bold 10px Segoe UI, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(ch.label, ch.x + chW / 2, cy - 6);
+
+      // Clear numeric vapor level inside chamber
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 13px Segoe UI, sans-serif";
+      ctx.fillText(`${Math.round(ch.level)}%`, ch.x + chW / 2, cy + chH / 2 + 4);
     });
 
     // Bubbles always drift
@@ -643,25 +653,35 @@
       }
     }
 
-    // Draw Chamber A & Chamber B
+    // Draw Chamber A & Chamber B with clear vapor levels
     [
-      { x: leftX, level: alembic.a, label: "A" },
-      { x: rightX, level: alembic.b, label: "B" },
+      { x: leftX, level: alembic.a, label: "CHAMBER A" },
+      { x: rightX, level: alembic.b, label: "CHAMBER B" },
     ].forEach((ch) => {
-      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.5)";
+      ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
       ctx.lineWidth = 2;
       ctx.fillRect(ch.x, cy, chW, chH);
       ctx.strokeRect(ch.x, cy, chW, chH);
 
+      // Vapor fill
       const fillH = (ch.level / 100) * (chH - 6);
-      ctx.fillStyle = "rgba(56, 189, 248, 0.55)";
+      const vaporGrad = ctx.createLinearGradient(0, cy + chH - fillH, 0, cy + chH);
+      vaporGrad.addColorStop(0, "rgba(186, 230, 253, 0.75)");
+      vaporGrad.addColorStop(1, "rgba(56, 189, 248, 0.45)");
+      ctx.fillStyle = vaporGrad;
       ctx.fillRect(ch.x + 3, cy + chH - 3 - fillH, chW - 6, fillH);
 
-      ctx.fillStyle = "#e2e8f0";
-      ctx.font = "bold 12px Segoe UI, sans-serif";
+      // Label above chamber
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "bold 10px Segoe UI, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(ch.label, ch.x + chW / 2, cy - 6);
+
+      // Clear numeric vapor level inside chamber
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 13px Segoe UI, sans-serif";
+      ctx.fillText(`${Math.round(ch.level)}%`, ch.x + chW / 2, cy + chH / 2 + 4);
     });
 
     // Bubbles
