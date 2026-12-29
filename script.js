@@ -214,6 +214,11 @@
     { x: 590, y: FLOOR_Y, w: 36, h: 26 },
   ];
 
+  const crushers = [
+    { x: 260, y: 270, w: 34, h: 95, baseY: 270, rangeY: 85, speed: 2.0, phase: 0 },
+    { x: 605, y: 250, w: 34, h: 95, baseY: 250, rangeY: 95, speed: 2.3, phase: 2.2 },
+  ];
+
   let harpoons = [];
   let enemies = [];
   let pearls = [];
@@ -710,6 +715,29 @@
       }
     }
 
+    // Update moving crushing depth hazards & collision detection
+    for (const c of crushers) {
+      c.phase += c.speed * (selectedLevel >= 2 ? 1.25 : 0.85) * dt;
+      c.y = c.baseY + Math.sin(c.phase) * c.rangeY;
+
+      const closestX = Math.max(c.x, Math.min(player.x, c.x + c.w));
+      const closestY = Math.max(c.y, Math.min(player.y, c.y + c.h));
+      const dx = player.x - closestX;
+      const dy = player.y - closestY;
+      if (dx * dx + dy * dy < player.radius * player.radius && player.invuln <= 0) {
+        player.hull = Math.max(0, player.hull - 25);
+        player.invuln = 0.9;
+        shakeTime = 0.25;
+        player.vx = player.x < c.x + c.w / 2 ? -220 : 220;
+        spawnParticles(player.x, player.y, "#f43f5e", 16, 180);
+        updateHud();
+        if (player.hull <= 0) {
+          triggerGameOver();
+          return;
+        }
+      }
+    }
+
     // Rock collision boundaries
     for (const rock of rocks) {
       const closestX = Math.max(rock.x, Math.min(player.x, rock.x + rock.w));
@@ -1094,6 +1122,23 @@
 
       ctx.fillStyle = "rgba(249, 115, 22, 0.7)";
       ctx.fillRect(vent.x - vent.w / 5, vent.y - vent.h - 2, (vent.w * 2) / 5, 4);
+    }
+
+    // Moving crushing depth hazards with clear warning
+    for (const c of crushers) {
+      ctx.save();
+      ctx.fillStyle = "rgba(127, 29, 29, 0.88)";
+      ctx.strokeStyle = "#f43f5e";
+      ctx.lineWidth = 2;
+      ctx.fillRect(c.x, c.y, c.w, c.h);
+      ctx.strokeRect(c.x, c.y, c.w, c.h);
+
+      // Hazard warning label
+      ctx.fillStyle = "#fde047";
+      ctx.font = "bold 9px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("! CRUSH !", c.x + c.w / 2, c.y - 6);
+      ctx.restore();
     }
 
     // Seafloor rocks
