@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Harpoon Abyss — 2D HTML5 Canvas Game</title>
+  <title>Nautilus Alembic — 2D HTML5 Canvas Game</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -18,7 +18,7 @@
         <span id="bestVal" class="value">0</span>
       </div>
       <div class="hud-item">
-        <span class="label">WAVE</span>
+        <span class="label">DEPTH / WAVE</span>
         <span id="waveVal" class="value">1</span>
       </div>
       <div class="hud-item">
@@ -33,18 +33,42 @@
       <canvas id="gameCanvas" width="900" height="560"></canvas>
 
       <div id="overlay" class="overlay">
-        <h1 id="overlayTitle">HARPOON ABYSS</h1>
+        <div class="title-badge">DEEP-SEA EXPEDITION</div>
+        <h1 id="overlayTitle">NAUTILUS ALEMBIC</h1>
         <p id="overlayDesc">
-          Pilot your submersible, aim with your mouse, and fire harpoons to clear the abyssal swarm.
-          Collect glowing pearls for bonus points and hull repairs!
+          Pilot the Nautilus Alembic submersible through uncharted depths.
+          Fire harpoons at abyssal creatures and gather glowing pearls to mend your hull.
         </p>
-        <div class="controls-hint">
-          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or Arrows: Move</span>
+
+        <div id="levelSelect" class="level-select">
+          <span class="section-label">SELECT DEPTH ZONE</span>
+          <div class="level-buttons">
+            <button type="button" class="level-btn active" data-level="1">
+              <strong>I. Sunlit Shallows</strong>
+              <span>Calm currents</span>
+            </button>
+            <button type="button" class="level-btn" data-level="2">
+              <strong>II. Twilight Trench</strong>
+              <span>Faster swarm</span>
+            </button>
+            <button type="button" class="level-btn" data-level="3">
+              <strong>III. Abyssal Vent</strong>
+              <span>Extreme pressure</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="instructionsBox" class="controls-hint">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / Arrows: Steer</span>
           <span><kbd>Mouse</kbd>: Aim</span>
           <span><kbd>Click</kbd> / <kbd>Space</kbd>: Fire Harpoon</span>
           <span><kbd>P</kbd>: Pause</span>
         </div>
-        <button id="startBtn" class="btn-primary">DIVE IN</button>
+
+        <div class="overlay-actions">
+          <button id="startBtn" class="btn-primary">START GAME</button>
+          <button id="instructionsBtn" type="button" class="btn-secondary">INSTRUCTIONS</button>
+        </div>
       </div>
     </div>
   </div>

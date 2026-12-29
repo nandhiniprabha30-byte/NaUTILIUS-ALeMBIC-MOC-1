@@ -10,10 +10,21 @@
   const overlayTitle = document.getElementById("overlayTitle");
   const overlayDesc = document.getElementById("overlayDesc");
   const startBtn = document.getElementById("startBtn");
+  const instructionsBtn = document.getElementById("instructionsBtn");
+  const instructionsBox = document.getElementById("instructionsBox");
+  const levelSelect = document.getElementById("levelSelect");
+  const levelBtns = document.querySelectorAll(".level-btn");
 
   const W = canvas.width;
   const H = canvas.height;
-  const BEST_KEY = "harpoon_abyss_best_v1";
+  const BEST_KEY = "nautilus_alembic_best_v1";
+
+  const LEVELS = {
+    1: { name: "Sunlit Shallows", startWave: 1, topColor: "#062c49", bottomColor: "#020b16" },
+    2: { name: "Twilight Trench", startWave: 3, topColor: "#071d38", bottomColor: "#020712" },
+    3: { name: "Abyssal Vent", startWave: 5, topColor: "#14102b", bottomColor: "#04020a" },
+  };
+  let selectedLevel = 1;
 
   let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
   bestEl.textContent = bestScore;
@@ -60,7 +71,7 @@
 
   function resetGame() {
     score = 0;
-    wave = 1;
+    wave = LEVELS[selectedLevel].startWave;
     shakeTime = 0;
     spawnTimer = 0.6;
     waveTimer = 0;
@@ -177,6 +188,7 @@
       overlayTitle.textContent = "PAUSED";
       overlayDesc.textContent = "Press P or click below to resume your dive.";
       startBtn.textContent = "RESUME";
+      levelSelect.style.display = "none";
       overlay.classList.remove("hidden");
     } else if (state === "paused") {
       state = "playing";
@@ -192,8 +204,9 @@
     }
     updateHud();
     overlayTitle.textContent = "HULL BREACHED";
-    overlayDesc.textContent = `You reached Wave ${wave} with a final score of ${score}.`;
+    overlayDesc.textContent = `You reached Wave ${wave} (${LEVELS[selectedLevel].name}) with a final score of ${score}.`;
     startBtn.textContent = "DIVE AGAIN";
+    levelSelect.style.display = "flex";
     overlay.classList.remove("hidden");
   }
 
@@ -351,9 +364,10 @@
     }
 
     // Ocean gradient
+    const lvl = LEVELS[selectedLevel];
     const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, "#05192d");
-    grad.addColorStop(1, "#020810");
+    grad.addColorStop(0, lvl.topColor);
+    grad.addColorStop(1, lvl.bottomColor);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
@@ -510,6 +524,18 @@
 
   window.addEventListener("mouseup", () => {
     mouse.down = false;
+  });
+
+  levelBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      levelBtns.forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      selectedLevel = Number(btn.dataset.level) || 1;
+    });
+  });
+
+  instructionsBtn.addEventListener("click", () => {
+    instructionsBox.classList.toggle("collapsed");
   });
 
   startBtn.addEventListener("click", () => {
