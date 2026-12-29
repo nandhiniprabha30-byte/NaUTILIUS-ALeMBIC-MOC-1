@@ -42,7 +42,7 @@
 
   const player = {
     x: W / 2,
-    y: H / 2,
+    y: H - 80,
     vx: 0,
     vy: 0,
     radius: 18,
@@ -51,7 +51,20 @@
     maxHull: 100,
     invuln: 0,
     cooldown: 0,
+    onGround: false,
   };
+
+  const GRAVITY = 680;
+  const JUMP_FORCE = -390;
+  const FLOOR_Y = H - 34;
+
+  const platforms = [
+    { x: 110, y: 410, w: 170, h: 16 },
+    { x: 365, y: 330, w: 170, h: 16 },
+    { x: 620, y: 410, w: 170, h: 16 },
+    { x: 200, y: 230, w: 150, h: 16 },
+    { x: 550, y: 230, w: 150, h: 16 },
+  ];
 
   let harpoons = [];
   let enemies = [];
@@ -77,9 +90,10 @@
     waveTimer = 0;
 
     player.x = W / 2;
-    player.y = H / 2;
+    player.y = FLOOR_Y - player.radius;
     player.vx = 0;
     player.vy = 0;
+    player.onGround = true;
     player.hull = player.maxHull;
     player.invuln = 0;
     player.cooldown = 0;
@@ -230,27 +244,48 @@
       spawnParticles(player.x, player.y, "#fde047", 18, 180);
     }
 
-    // Player movement
+    // Player movement (left, right, jump + underwater gravity)
     let ax = 0;
-    let ay = 0;
-    if (keys.has("KeyW") || keys.has("ArrowUp")) ay -= 1;
-    if (keys.has("KeyS") || keys.has("ArrowDown")) ay += 1;
     if (keys.has("KeyA") || keys.has("ArrowLeft")) ax -= 1;
     if (keys.has("KeyD") || keys.has("ArrowRight")) ax += 1;
 
-    if (ax !== 0 || ay !== 0) {
-      const len = Math.hypot(ax, ay);
-      ax /= len;
-      ay /= len;
+    const moveAccel = 1250;
+    const damping = 0.86;
+    player.vx = (player.vx + ax * moveAccel * dt) * Math.pow(damping, dt * 60);
+
+    if ((keys.has("KeyW") || keys.has("ArrowUp")) && player.onGround) {
+      player.vy = JUMP_FORCE;
+      player.onGround = false;
+      spawnParticles(player.x, player.y + player.radius, "#bae6fd", 8, 95);
     }
 
-    const accel = 1150;
-    const damping = 0.88;
-    player.vx = (player.vx + ax * accel * dt) * Math.pow(damping, dt * 60);
-    player.vy = (player.vy + ay * accel * dt) * Math.pow(damping, dt * 60);
+    player.vy += GRAVITY * dt;
 
+    const prevBottom = player.y + player.radius;
     player.x = Math.max(player.radius, Math.min(W - player.radius, player.x + player.vx * dt));
-    player.y = Math.max(player.radius, Math.min(H - player.radius, player.y + player.vy * dt));
+    player.y += player.vy * dt;
+    player.onGround = false;
+
+    // Platform collisions (landing from above)
+    for (const plat of platforms) {
+      const withinX = player.x + player.radius * 0.7 > plat.x && player.x - player.radius * 0.7 < plat.x + plat.w;
+      if (withinX && player.vy >= 0 && prevBottom <= plat.y + 6 && player.y + player.radius >= plat.y) {
+        player.y = plat.y - player.radius;
+        player.vy = 0;
+        player.onGround = true;
+      }
+    }
+
+    // Seafloor & ceiling collisions
+    if (player.y + player.radius >= FLOOR_Y) {
+      player.y = FLOOR_Y - player.radius;
+      player.vy = 0;
+      player.onGround = true;
+    } else if (player.y - player.radius < 0) {
+      player.y = player.radius;
+      player.vy = 0;
+    }
+
     player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
 
     if (player.cooldown > 0) player.cooldown -= dt;
@@ -389,10 +424,30 @@
 
     // Bubbles
     for (const b of bubbles) {
-      ctx.fillStyle = `rgba(186, 230, 253, ${b.alpha})`;
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-      ctx.fill();
+      b.y -= b.speed * dt;
+      if (b.y < -10) {
+        b.y = H + 10;
+        b.x = Math.random() * W;
+      }
+    }
+
+    // Seafloor
+    ctx.fillStyle = "#082032";
+    ctx.fillRect(0, FLOOR_Y, W, H - FLOOR_Y);
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, FLOOR_Y);
+    ctx.lineTo(W, FLOOR_Y);
+    ctx.stroke();
+
+    // Underwater platforms
+    for (const plat of platforms) {
+      ctx.fillStyle = "#0f3454";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+      ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
     }
 
     // Pearls
