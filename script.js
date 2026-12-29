@@ -26,7 +26,9 @@
   const coolBtn = document.getElementById("coolBtn");
   const liquidVal = document.getElementById("liquidVal");
   const tempVal = document.getElementById("tempVal");
+  const pressureVal = document.getElementById("pressureVal");
   const flaskVal = document.getElementById("flaskVal");
+  const objectiveVal = document.getElementById("objectiveVal");
 
   const W = canvas.width;
   const H = canvas.height;
@@ -58,7 +60,11 @@
     liquidVal.textContent = `${Math.round(alembic.liquid)}%`;
     tempVal.textContent = `${Math.round(alembic.temp)}°C`;
     tempVal.style.color = alembic.temp >= 95 ? "#f43f5e" : alembic.temp >= 70 ? "#f59e0b" : "#38bdf8";
+    pressureVal.textContent = `${Math.round(alembic.pressure)} PSI`;
+    pressureVal.style.color = alembic.pressure >= 80 ? "#f43f5e" : alembic.pressure >= 65 ? "#f59e0b" : "#38bdf8";
     flaskVal.textContent = `${alembic.flasksFilled} (${Math.round(alembic.flaskProgress)}%)`;
+    objectiveVal.textContent = `${Math.min(3, alembic.flasksFilled)} / 3 Flasks`;
+    objectiveVal.style.color = alembic.flasksFilled >= 3 ? "#22c55e" : "#38bdf8";
   }
 
   function transferBallast(from, to, amount) {

@@ -276,9 +276,10 @@ kbd {
 
 .alembic-panel {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px 14px;
   background: var(--panel-bg);
   border: 1px solid rgba(56, 189, 248, 0.28);
   border-radius: 12px;
