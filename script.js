@@ -42,6 +42,7 @@
     b: 50,
     liquid: 0,
     temp: 28,
+    pressure: 35,
     flaskProgress: 0,
     flasksFilled: 0,
     flowDir: 0,
@@ -64,6 +65,7 @@
     const moved = Math.min(alembic[from], 100 - alembic[to], amount);
     alembic[from] -= moved;
     alembic[to] += moved;
+    alembic.pressure = Math.min(100, alembic.pressure + 6);
     alembic.flowDir = from === "a" ? 1 : -1;
     alembic.flowTimer = 0.45;
     updateAlembicHud();
@@ -81,6 +83,7 @@
   function ventAlembic() {
     alembic.a = Math.max(10, alembic.a - 15);
     alembic.b = Math.max(10, alembic.b - 15);
+    alembic.pressure = Math.max(10, alembic.pressure - 22);
     alembic.flowTimer = 0.35;
     spawnParticles(W / 2, 110, "#bae6fd", 14, 130);
     updateAlembicHud();
@@ -88,6 +91,7 @@
 
   function coolAlembic() {
     alembic.temp = Math.max(20, alembic.temp - 18);
+    alembic.pressure = Math.max(10, alembic.pressure - 8);
     spawnParticles(W / 2, 115, "#bae6fd", 10, 100);
     updateAlembicHud();
   }
@@ -473,6 +477,48 @@
     ctx.fillStyle = alembic.temp >= 100 ? "#f43f5e" : alembic.temp >= 70 ? "#f59e0b" : "#38bdf8";
     ctx.fillRect(gx + 2, gy + gh - 2 - tFill, gw - 4, tFill);
 
+    // Central Pressure Gauge with Critical Redline Warning
+    const pgX = cx;
+    const pgY = cy + 12;
+    const pgR = 22;
+    const isRedline = alembic.pressure >= 80;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+    ctx.strokeStyle = isRedline ? "#f43f5e" : "rgba(56, 189, 248, 0.65)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(pgX, pgY, pgR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Redline arc (80% - 100%)
+    ctx.strokeStyle = "#f43f5e";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(pgX, pgY, pgR - 4, -Math.PI * 0.15, Math.PI * 0.25);
+    ctx.stroke();
+
+    // Needle
+    const needleAng = -Math.PI * 0.85 + (alembic.pressure / 100) * Math.PI * 1.1;
+    ctx.strokeStyle = isRedline ? "#f43f5e" : "#fde047";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pgX, pgY);
+    ctx.lineTo(pgX + Math.cos(needleAng) * (pgR - 6), pgY + Math.sin(needleAng) * (pgR - 6));
+    ctx.stroke();
+
+    ctx.fillStyle = isRedline ? "#f43f5e" : "#e2e8f0";
+    ctx.font = "bold 9px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`${Math.round(alembic.pressure)} PSI`, pgX, pgY + pgR + 11);
+    if (isRedline) {
+      ctx.fillStyle = "#f43f5e";
+      ctx.font = "bold 10px Segoe UI, sans-serif";
+      ctx.fillText("CRITICAL PRESSURE!", pgX, pgY - pgR - 6);
+    }
+    ctx.restore();
+
     // Bubbles always drift
     for (const b of bubbles) {
       b.y -= b.speed * dt;
@@ -505,6 +551,16 @@
     alembic.temp = Math.min(120, alembic.temp + heatGain);
     if (alembic.temp >= 100) {
       player.hull = Math.max(0, player.hull - 3 * dt);
+      updateHud();
+      if (player.hull <= 0) {
+        triggerGameOver();
+        return;
+      }
+    }
+    // Pressure rises with operation & heat; vent/cool/condense to lower it
+    alembic.pressure = Math.min(100, alembic.pressure + (1.2 + alembic.temp * 0.015) * dt);
+    if (alembic.pressure >= 85) {
+      player.hull = Math.max(0, player.hull - 2.5 * dt);
       updateHud();
       if (player.hull <= 0) {
         triggerGameOver();
@@ -853,6 +909,48 @@
     const tFill = tempPct * (gh - 4);
     ctx.fillStyle = alembic.temp >= 100 ? "#f43f5e" : alembic.temp >= 70 ? "#f59e0b" : "#38bdf8";
     ctx.fillRect(gx + 2, gy + gh - 2 - tFill, gw - 4, tFill);
+
+    // Central Pressure Gauge with Critical Redline Warning
+    const pgX = cx;
+    const pgY = cy + 12;
+    const pgR = 22;
+    const isRedline = alembic.pressure >= 80;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+    ctx.strokeStyle = isRedline ? "#f43f5e" : "rgba(56, 189, 248, 0.65)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(pgX, pgY, pgR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Redline arc (80% - 100%)
+    ctx.strokeStyle = "#f43f5e";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(pgX, pgY, pgR - 4, -Math.PI * 0.15, Math.PI * 0.25);
+    ctx.stroke();
+
+    // Needle
+    const needleAng = -Math.PI * 0.85 + (alembic.pressure / 100) * Math.PI * 1.1;
+    ctx.strokeStyle = isRedline ? "#f43f5e" : "#fde047";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pgX, pgY);
+    ctx.lineTo(pgX + Math.cos(needleAng) * (pgR - 6), pgY + Math.sin(needleAng) * (pgR - 6));
+    ctx.stroke();
+
+    ctx.fillStyle = isRedline ? "#f43f5e" : "#e2e8f0";
+    ctx.font = "bold 9px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`${Math.round(alembic.pressure)} PSI`, pgX, pgY + pgR + 11);
+    if (isRedline) {
+      ctx.fillStyle = "#f43f5e";
+      ctx.font = "bold 10px Segoe UI, sans-serif";
+      ctx.fillText("CRITICAL PRESSURE!", pgX, pgY - pgR - 6);
+    }
+    ctx.restore();
 
     // Bubbles
     for (const b of bubbles) {
