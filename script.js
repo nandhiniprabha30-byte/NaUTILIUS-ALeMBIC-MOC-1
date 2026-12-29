@@ -151,6 +151,7 @@
   let lastTime = 0;
   let spawnTimer = 0;
   let waveTimer = 0;
+  let levelIntroTimer = 0;
 
   const player = {
     x: W / 2,
@@ -215,8 +216,9 @@
     score = 0;
     wave = LEVELS[selectedLevel].startWave;
     shakeTime = 0;
-    spawnTimer = 0.6;
+    spawnTimer = selectedLevel === 1 ? 1.4 : 0.6;
     waveTimer = 0;
+    levelIntroTimer = selectedLevel === 1 ? 6.0 : 3.5;
 
     player.x = W / 2;
     player.y = FLOOR_Y - player.radius;
@@ -523,6 +525,26 @@
       ctx.font = "bold 10px Segoe UI, sans-serif";
       ctx.fillText("CRITICAL PRESSURE!", pgX, pgY - pgR - 6);
     }
+    // Level 1 single-screen trench & two-node alembic introduction banner
+    if (state === "playing" && levelIntroTimer > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, levelIntroTimer);
+      ctx.fillStyle = "rgba(7, 24, 42, 0.85)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.6)";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(W / 2 - 270, H - 72, 540, 32);
+      ctx.strokeRect(W / 2 - 270, H - 72, 540, 32);
+      ctx.fillStyle = "#bae6fd";
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      const introText =
+        selectedLevel === 1
+          ? "LEVEL 1: ABYSSAL TRENCH — Balance Chamber A & B, then click CONDENSE!"
+          : `LEVEL ${selectedLevel}: ${LEVELS[selectedLevel].name.toUpperCase()} — Manage pressure & condense flasks!`;
+      ctx.fillText(introText, W / 2, H - 52);
+      ctx.restore();
+    }
+
     ctx.restore();
 
     // Bubbles always drift
@@ -574,6 +596,10 @@
       }
     }
     updateAlembicHud();
+
+    if (levelIntroTimer > 0) {
+      levelIntroTimer = Math.max(0, levelIntroTimer - dt);
+    }
 
     waveTimer += dt;
     if (waveTimer >= 18) {
@@ -956,6 +982,26 @@
       ctx.font = "bold 10px Segoe UI, sans-serif";
       ctx.fillText("CRITICAL PRESSURE!", pgX, pgY - pgR - 6);
     }
+    // Level 1 single-screen trench & two-node alembic introduction banner
+    if (state === "playing" && levelIntroTimer > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, levelIntroTimer);
+      ctx.fillStyle = "rgba(7, 24, 42, 0.85)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.6)";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(W / 2 - 270, H - 72, 540, 32);
+      ctx.strokeRect(W / 2 - 270, H - 72, 540, 32);
+      ctx.fillStyle = "#bae6fd";
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      const introText =
+        selectedLevel === 1
+          ? "LEVEL 1: ABYSSAL TRENCH — Balance Chamber A & B, then click CONDENSE!"
+          : `LEVEL ${selectedLevel}: ${LEVELS[selectedLevel].name.toUpperCase()} — Manage pressure & condense flasks!`;
+      ctx.fillText(introText, W / 2, H - 52);
+      ctx.restore();
+    }
+
     ctx.restore();
 
     // Bubbles
@@ -1040,7 +1086,27 @@
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fill();
+      // Level 1 single-screen trench & two-node alembic introduction banner
+    if (state === "playing" && levelIntroTimer > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, levelIntroTimer);
+      ctx.fillStyle = "rgba(7, 24, 42, 0.85)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.6)";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(W / 2 - 270, H - 72, 540, 32);
+      ctx.strokeRect(W / 2 - 270, H - 72, 540, 32);
+      ctx.fillStyle = "#bae6fd";
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      const introText =
+        selectedLevel === 1
+          ? "LEVEL 1: ABYSSAL TRENCH — Balance Chamber A & B, then click CONDENSE!"
+          : `LEVEL ${selectedLevel}: ${LEVELS[selectedLevel].name.toUpperCase()} — Manage pressure & condense flasks!`;
+      ctx.fillText(introText, W / 2, H - 52);
       ctx.restore();
+    }
+
+    ctx.restore();
     }
 
     // Harpoons
@@ -1062,7 +1128,27 @@
       ctx.lineTo(6, 4);
       ctx.closePath();
       ctx.fill();
+      // Level 1 single-screen trench & two-node alembic introduction banner
+    if (state === "playing" && levelIntroTimer > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, levelIntroTimer);
+      ctx.fillStyle = "rgba(7, 24, 42, 0.85)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.6)";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(W / 2 - 270, H - 72, 540, 32);
+      ctx.strokeRect(W / 2 - 270, H - 72, 540, 32);
+      ctx.fillStyle = "#bae6fd";
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      const introText =
+        selectedLevel === 1
+          ? "LEVEL 1: ABYSSAL TRENCH — Balance Chamber A & B, then click CONDENSE!"
+          : `LEVEL ${selectedLevel}: ${LEVELS[selectedLevel].name.toUpperCase()} — Manage pressure & condense flasks!`;
+      ctx.fillText(introText, W / 2, H - 52);
       ctx.restore();
+    }
+
+    ctx.restore();
     }
 
     // Enemies
@@ -1082,7 +1168,27 @@
       ctx.beginPath();
       ctx.arc(0, 0, e.radius * 0.55, e.wobble, e.wobble + Math.PI);
       ctx.stroke();
+      // Level 1 single-screen trench & two-node alembic introduction banner
+    if (state === "playing" && levelIntroTimer > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, levelIntroTimer);
+      ctx.fillStyle = "rgba(7, 24, 42, 0.85)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.6)";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(W / 2 - 270, H - 72, 540, 32);
+      ctx.strokeRect(W / 2 - 270, H - 72, 540, 32);
+      ctx.fillStyle = "#bae6fd";
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      const introText =
+        selectedLevel === 1
+          ? "LEVEL 1: ABYSSAL TRENCH — Balance Chamber A & B, then click CONDENSE!"
+          : `LEVEL ${selectedLevel}: ${LEVELS[selectedLevel].name.toUpperCase()} — Manage pressure & condense flasks!`;
+      ctx.fillText(introText, W / 2, H - 52);
       ctx.restore();
+    }
+
+    ctx.restore();
     }
 
     // Player submersible
@@ -1110,7 +1216,27 @@
       // Harpoon launcher barrel
       ctx.fillStyle = "#e2e8f0";
       ctx.fillRect(player.radius - 2, -2.5, 12, 5);
+      // Level 1 single-screen trench & two-node alembic introduction banner
+    if (state === "playing" && levelIntroTimer > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, levelIntroTimer);
+      ctx.fillStyle = "rgba(7, 24, 42, 0.85)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.6)";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(W / 2 - 270, H - 72, 540, 32);
+      ctx.strokeRect(W / 2 - 270, H - 72, 540, 32);
+      ctx.fillStyle = "#bae6fd";
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      const introText =
+        selectedLevel === 1
+          ? "LEVEL 1: ABYSSAL TRENCH — Balance Chamber A & B, then click CONDENSE!"
+          : `LEVEL ${selectedLevel}: ${LEVELS[selectedLevel].name.toUpperCase()} — Manage pressure & condense flasks!`;
+      ctx.fillText(introText, W / 2, H - 52);
       ctx.restore();
+    }
+
+    ctx.restore();
     }
 
     // Particles
@@ -1122,6 +1248,26 @@
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+    // Level 1 single-screen trench & two-node alembic introduction banner
+    if (state === "playing" && levelIntroTimer > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, levelIntroTimer);
+      ctx.fillStyle = "rgba(7, 24, 42, 0.85)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.6)";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(W / 2 - 270, H - 72, 540, 32);
+      ctx.strokeRect(W / 2 - 270, H - 72, 540, 32);
+      ctx.fillStyle = "#bae6fd";
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      const introText =
+        selectedLevel === 1
+          ? "LEVEL 1: ABYSSAL TRENCH — Balance Chamber A & B, then click CONDENSE!"
+          : `LEVEL ${selectedLevel}: ${LEVELS[selectedLevel].name.toUpperCase()} — Manage pressure & condense flasks!`;
+      ctx.fillText(introText, W / 2, H - 52);
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
