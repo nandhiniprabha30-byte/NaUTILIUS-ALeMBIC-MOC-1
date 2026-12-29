@@ -499,8 +499,21 @@
 
   // Input listeners
   window.addEventListener("keydown", (e) => {
-    if (e.code === "KeyP") {
-      togglePause();
+    if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
+      e.preventDefault();
+    }
+    if (e.code === "KeyP" || e.code === "Escape") {
+      if (state === "playing" || state === "paused") {
+        togglePause();
+      }
+      return;
+    }
+    if (e.code === "Enter" && state !== "playing") {
+      if (state === "paused") {
+        togglePause();
+      } else {
+        startGame();
+      }
       return;
     }
     keys.add(e.code);
