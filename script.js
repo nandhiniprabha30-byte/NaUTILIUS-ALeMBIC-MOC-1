@@ -10,6 +10,7 @@
   const overlayTitle = document.getElementById("overlayTitle");
   const overlayDesc = document.getElementById("overlayDesc");
   const startBtn = document.getElementById("startBtn");
+  const nextLevelBtn = document.getElementById("nextLevelBtn");
   const instructionsBtn = document.getElementById("instructionsBtn");
   const instructionsBox = document.getElementById("instructionsBox");
   const levelSelect = document.getElementById("levelSelect");
@@ -346,6 +347,7 @@
 
   function startGame() {
     resetGame();
+    nextLevelBtn.style.display = "none";
     state = "playing";
     overlay.classList.add("hidden");
   }
@@ -372,8 +374,9 @@
     }
     updateHud();
     overlayTitle.textContent = "PURE ELIXIRS ISOLATED";
-    overlayDesc.textContent = `Level 1 Objective Complete! You isolated 3 pure elixirs without overheating or crossing the pressure redline. Score: ${score}.`;
-    startBtn.textContent = "PLAY AGAIN";
+    overlayDesc.textContent = `Level 1 Complete! You isolated 3 pure elixirs without overheating or crossing the pressure redline. Score: ${score}.`;
+    startBtn.textContent = "REPLAY LEVEL";
+    nextLevelBtn.style.display = selectedLevel < 3 ? "inline-block" : "none";
     levelSelect.style.display = "flex";
     overlay.classList.remove("hidden");
   }
@@ -388,6 +391,7 @@
     overlayTitle.textContent = "HULL BREACHED";
     overlayDesc.textContent = `You reached Wave ${wave} (${LEVELS[selectedLevel].name}) with a final score of ${score}.`;
     startBtn.textContent = "DIVE AGAIN";
+    nextLevelBtn.style.display = "none";
     levelSelect.style.display = "flex";
     overlay.classList.remove("hidden");
   }
@@ -1362,6 +1366,16 @@
     } else {
       startGame();
     }
+  });
+
+  nextLevelBtn.addEventListener("click", () => {
+    if (selectedLevel < 3) {
+      selectedLevel += 1;
+      levelBtns.forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.level) === selectedLevel);
+      });
+    }
+    startGame();
   });
 
   pumpABBtn.addEventListener("click", () => transferBallast("a", "b", 15));
