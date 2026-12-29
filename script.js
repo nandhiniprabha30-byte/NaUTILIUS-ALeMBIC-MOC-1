@@ -14,6 +14,12 @@
   const instructionsBox = document.getElementById("instructionsBox");
   const levelSelect = document.getElementById("levelSelect");
   const levelBtns = document.querySelectorAll(".level-btn");
+  const chamberAVal = document.getElementById("chamberAVal");
+  const chamberBVal = document.getElementById("chamberBVal");
+  const pumpABBtn = document.getElementById("pumpABBtn");
+  const pumpBABtn = document.getElementById("pumpBABtn");
+  const equalizeBtn = document.getElementById("equalizeBtn");
+  const ventAlembicBtn = document.getElementById("ventAlembicBtn");
 
   const W = canvas.width;
   const H = canvas.height;
@@ -24,6 +30,44 @@
     2: { name: "Twilight Trench", startWave: 3, topColor: "#071d38", bottomColor: "#020712" },
     3: { name: "Abyssal Vent", startWave: 5, topColor: "#14102b", bottomColor: "#04020a" },
   };
+  const alembic = {
+    a: 50,
+    b: 50,
+    flowDir: 0,
+    flowTimer: 0,
+  };
+
+  function updateAlembicHud() {
+    chamberAVal.textContent = `${Math.round(alembic.a)}%`;
+    chamberBVal.textContent = `${Math.round(alembic.b)}%`;
+  }
+
+  function transferBallast(from, to, amount) {
+    const moved = Math.min(alembic[from], 100 - alembic[to], amount);
+    alembic[from] -= moved;
+    alembic[to] += moved;
+    alembic.flowDir = from === "a" ? 1 : -1;
+    alembic.flowTimer = 0.45;
+    updateAlembicHud();
+  }
+
+  function equalizeAlembic() {
+    const avg = (alembic.a + alembic.b) / 2;
+    alembic.a = avg;
+    alembic.b = avg;
+    alembic.flowDir = 0;
+    alembic.flowTimer = 0.35;
+    updateAlembicHud();
+  }
+
+  function ventAlembic() {
+    alembic.a = Math.max(10, alembic.a - 15);
+    alembic.b = Math.max(10, alembic.b - 15);
+    alembic.flowTimer = 0.35;
+    spawnParticles(W / 2, 110, "#bae6fd", 14, 130);
+    updateAlembicHud();
+  }
+
   let selectedLevel = 1;
 
   let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
@@ -119,7 +163,13 @@
     enemies = [];
     pearls = [];
     particles = [];
-    initBubbles();
+    pumpABBtn.addEventListener("click", () => transferBallast("a", "b", 15));
+  pumpBABtn.addEventListener("click", () => transferBallast("b", "a", 15));
+  equalizeBtn.addEventListener("click", equalizeAlembic);
+  ventAlembicBtn.addEventListener("click", ventAlembic);
+
+  updateAlembicHud();
+  initBubbles();
     updateHud();
   }
 
@@ -242,6 +292,43 @@
   }
 
   function update(dt) {
+    // Two-Node Chamber-Ballast Alembic Machine (background centerpiece)
+    const cx = W / 2;
+    const cy = 92;
+    const chW = 46;
+    const chH = 74;
+    const gap = 90;
+    const leftX = cx - gap / 2 - chW;
+    const rightX = cx + gap / 2;
+
+    // Connecting pipe
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(leftX + chW, cy + chH / 2 - 7, gap, 14);
+    ctx.strokeStyle = alembic.flowTimer > 0 ? "#38bdf8" : "rgba(56, 189, 248, 0.4)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(leftX + chW, cy + chH / 2 - 7, gap, 14);
+
+    // Draw Chamber A & Chamber B
+    [
+      { x: leftX, level: alembic.a, label: "A" },
+      { x: rightX, level: alembic.b, label: "B" },
+    ].forEach((ch) => {
+      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.5)";
+      ctx.lineWidth = 2;
+      ctx.fillRect(ch.x, cy, chW, chH);
+      ctx.strokeRect(ch.x, cy, chW, chH);
+
+      const fillH = (ch.level / 100) * (chH - 6);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.55)";
+      ctx.fillRect(ch.x + 3, cy + chH - 3 - fillH, chW - 6, fillH);
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(ch.label, ch.x + chW / 2, cy - 6);
+    });
+
     // Bubbles always drift
     for (const b of bubbles) {
       b.y -= b.speed * dt;
@@ -252,6 +339,10 @@
     }
 
     if (state !== "playing") return;
+
+    if (alembic.flowTimer > 0) {
+      alembic.flowTimer = Math.max(0, alembic.flowTimer - dt);
+    }
 
     waveTimer += dt;
     if (waveTimer >= 18) {
@@ -482,6 +573,43 @@
       ctx.lineTo(W, y);
       ctx.stroke();
     }
+
+    // Two-Node Chamber-Ballast Alembic Machine (background centerpiece)
+    const cx = W / 2;
+    const cy = 92;
+    const chW = 46;
+    const chH = 74;
+    const gap = 90;
+    const leftX = cx - gap / 2 - chW;
+    const rightX = cx + gap / 2;
+
+    // Connecting pipe
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(leftX + chW, cy + chH / 2 - 7, gap, 14);
+    ctx.strokeStyle = alembic.flowTimer > 0 ? "#38bdf8" : "rgba(56, 189, 248, 0.4)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(leftX + chW, cy + chH / 2 - 7, gap, 14);
+
+    // Draw Chamber A & Chamber B
+    [
+      { x: leftX, level: alembic.a, label: "A" },
+      { x: rightX, level: alembic.b, label: "B" },
+    ].forEach((ch) => {
+      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.5)";
+      ctx.lineWidth = 2;
+      ctx.fillRect(ch.x, cy, chW, chH);
+      ctx.strokeRect(ch.x, cy, chW, chH);
+
+      const fillH = (ch.level / 100) * (chH - 6);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.55)";
+      ctx.fillRect(ch.x + 3, cy + chH - 3 - fillH, chW - 6, fillH);
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(ch.label, ch.x + chW / 2, cy - 6);
+    });
 
     // Bubbles
     for (const b of bubbles) {
@@ -720,6 +848,12 @@
     }
   });
 
+  pumpABBtn.addEventListener("click", () => transferBallast("a", "b", 15));
+  pumpBABtn.addEventListener("click", () => transferBallast("b", "a", 15));
+  equalizeBtn.addEventListener("click", equalizeAlembic);
+  ventAlembicBtn.addEventListener("click", ventAlembic);
+
+  updateAlembicHud();
   initBubbles();
   requestAnimationFrame(loop);
 })();
