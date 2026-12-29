@@ -20,6 +20,8 @@
   const pumpBABtn = document.getElementById("pumpBABtn");
   const equalizeBtn = document.getElementById("equalizeBtn");
   const ventAlembicBtn = document.getElementById("ventAlembicBtn");
+  const vaporRateSlider = document.getElementById("vaporRateSlider");
+  const autoVaporBtn = document.getElementById("autoVaporBtn");
 
   const W = canvas.width;
   const H = canvas.height;
@@ -35,6 +37,9 @@
     b: 50,
     flowDir: 0,
     flowTimer: 0,
+    vaporRate: 12,
+    autoVapor: true,
+    vaporPhase: 0,
   };
 
   function updateAlembicHud() {
@@ -167,6 +172,16 @@
   pumpBABtn.addEventListener("click", () => transferBallast("b", "a", 15));
   equalizeBtn.addEventListener("click", equalizeAlembic);
   ventAlembicBtn.addEventListener("click", ventAlembic);
+
+  vaporRateSlider.addEventListener("input", (e) => {
+    alembic.vaporRate = Number(e.target.value) || 0;
+  });
+
+  autoVaporBtn.addEventListener("click", () => {
+    alembic.autoVapor = !alembic.autoVapor;
+    autoVaporBtn.classList.toggle("active", alembic.autoVapor);
+    autoVaporBtn.textContent = `AUTO VAPOR: ${alembic.autoVapor ? "ON" : "OFF"}`;
+  });
 
   updateAlembicHud();
   initBubbles();
@@ -304,9 +319,22 @@
     // Connecting pipe
     ctx.fillStyle = "#1e293b";
     ctx.fillRect(leftX + chW, cy + chH / 2 - 7, gap, 14);
-    ctx.strokeStyle = alembic.flowTimer > 0 ? "#38bdf8" : "rgba(56, 189, 248, 0.4)";
+    ctx.strokeStyle = alembic.flowTimer > 0 || alembic.autoVapor ? "#38bdf8" : "rgba(56, 189, 248, 0.4)";
     ctx.lineWidth = 2;
     ctx.strokeRect(leftX + chW, cy + chH / 2 - 7, gap, 14);
+
+    // Vapor pulse dots inside connecting pipe
+    if ((alembic.autoVapor && alembic.vaporRate > 0) || alembic.flowTimer > 0) {
+      const dir = alembic.flowDir || 1;
+      for (let i = 0; i < 3; i++) {
+        const t = (alembic.vaporPhase + i / 3) % 1;
+        const px = dir > 0 ? leftX + chW + t * gap : rightX - t * gap;
+        ctx.fillStyle = "#bae6fd";
+        ctx.beginPath();
+        ctx.arc(px, cy + chH / 2, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
     // Draw Chamber A & Chamber B
     [
@@ -342,6 +370,18 @@
 
     if (alembic.flowTimer > 0) {
       alembic.flowTimer = Math.max(0, alembic.flowTimer - dt);
+    }
+
+    if (alembic.autoVapor && alembic.vaporRate > 0) {
+      const diff = alembic.a - alembic.b;
+      if (Math.abs(diff) > 0.2) {
+        const step = Math.sign(diff) * Math.min(Math.abs(diff) * 0.5, alembic.vaporRate * dt);
+        alembic.a -= step;
+        alembic.b += step;
+        alembic.flowDir = step > 0 ? 1 : -1;
+        alembic.vaporPhase = (alembic.vaporPhase + dt * (1.5 + alembic.vaporRate * 0.1)) % 1;
+        updateAlembicHud();
+      }
     }
 
     waveTimer += dt;
@@ -586,9 +626,22 @@
     // Connecting pipe
     ctx.fillStyle = "#1e293b";
     ctx.fillRect(leftX + chW, cy + chH / 2 - 7, gap, 14);
-    ctx.strokeStyle = alembic.flowTimer > 0 ? "#38bdf8" : "rgba(56, 189, 248, 0.4)";
+    ctx.strokeStyle = alembic.flowTimer > 0 || alembic.autoVapor ? "#38bdf8" : "rgba(56, 189, 248, 0.4)";
     ctx.lineWidth = 2;
     ctx.strokeRect(leftX + chW, cy + chH / 2 - 7, gap, 14);
+
+    // Vapor pulse dots inside connecting pipe
+    if ((alembic.autoVapor && alembic.vaporRate > 0) || alembic.flowTimer > 0) {
+      const dir = alembic.flowDir || 1;
+      for (let i = 0; i < 3; i++) {
+        const t = (alembic.vaporPhase + i / 3) % 1;
+        const px = dir > 0 ? leftX + chW + t * gap : rightX - t * gap;
+        ctx.fillStyle = "#bae6fd";
+        ctx.beginPath();
+        ctx.arc(px, cy + chH / 2, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
     // Draw Chamber A & Chamber B
     [
@@ -852,6 +905,16 @@
   pumpBABtn.addEventListener("click", () => transferBallast("b", "a", 15));
   equalizeBtn.addEventListener("click", equalizeAlembic);
   ventAlembicBtn.addEventListener("click", ventAlembic);
+
+  vaporRateSlider.addEventListener("input", (e) => {
+    alembic.vaporRate = Number(e.target.value) || 0;
+  });
+
+  autoVaporBtn.addEventListener("click", () => {
+    alembic.autoVapor = !alembic.autoVapor;
+    autoVaporBtn.classList.toggle("active", alembic.autoVapor);
+    autoVaporBtn.textContent = `AUTO VAPOR: ${alembic.autoVapor ? "ON" : "OFF"}`;
+  });
 
   updateAlembicHud();
   initBubbles();
