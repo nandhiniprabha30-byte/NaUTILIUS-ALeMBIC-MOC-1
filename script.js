@@ -60,11 +60,16 @@
   const WALL_WIDTH = 34;
 
   const platforms = [
-    { x: 110, y: 410, w: 170, h: 16 },
-    { x: 365, y: 330, w: 170, h: 16 },
-    { x: 620, y: 410, w: 170, h: 16 },
-    { x: 200, y: 230, w: 150, h: 16 },
-    { x: 550, y: 230, w: 150, h: 16 },
+    { x: 110, y: 410, w: 170, h: 16, safe: true },
+    { x: 365, y: 330, w: 170, h: 16, baseX: 365, rangeX: 95, speed: 1.5, phase: 0, dx: 0 },
+    { x: 620, y: 410, w: 170, h: 16, safe: true },
+    { x: 200, y: 230, w: 150, h: 16, baseY: 230, rangeY: 45, speed: 1.8, phase: 1.2, dy: 0 },
+    { x: 550, y: 230, w: 150, h: 16, baseX: 550, rangeX: 70, speed: 1.4, phase: 2.1, dx: 0 },
+  ];
+
+  const safeZones = [
+    { x: 48, y: FLOOR_Y - 6, w: 85, h: 6 },
+    { x: W - 133, y: FLOOR_Y - 6, w: 85, h: 6 },
   ];
 
   const rocks = [
@@ -282,13 +287,35 @@
     player.y += player.vy * dt;
     player.onGround = false;
 
-    // Platform collisions (landing from above)
+    // Update movable platforms
+    for (const plat of platforms) {
+      const oldX = plat.x;
+      const oldY = plat.y;
+      if (plat.rangeX) {
+        plat.phase += plat.speed * dt;
+        plat.x = plat.baseX + Math.sin(plat.phase) * plat.rangeX;
+      }
+      if (plat.rangeY) {
+        plat.phase += plat.speed * dt;
+        plat.y = plat.baseY + Math.sin(plat.phase) * plat.rangeY;
+      }
+      plat.dx = plat.x - oldX;
+      plat.dy = plat.y - oldY;
+    }
+
+    // Platform collisions (landing from above + carry player)
     for (const plat of platforms) {
       const withinX = player.x + player.radius * 0.7 > plat.x && player.x - player.radius * 0.7 < plat.x + plat.w;
-      if (withinX && player.vy >= 0 && prevBottom <= plat.y + 6 && player.y + player.radius >= plat.y) {
+      if (withinX && player.vy >= 0 && prevBottom <= plat.y + 8 + Math.abs(plat.dy || 0) && player.y + player.radius >= plat.y) {
         player.y = plat.y - player.radius;
         player.vy = 0;
         player.onGround = true;
+        if (plat.dx) {
+          player.x = Math.max(
+            WALL_WIDTH + player.radius,
+            Math.min(W - WALL_WIDTH - player.radius, player.x + plat.dx)
+          );
+        }
       }
     }
 
@@ -514,10 +541,16 @@
       ctx.stroke();
     }
 
-    // Underwater platforms
+    // Safe landing areas on seafloor
+    for (const zone of safeZones) {
+      ctx.fillStyle = "rgba(34, 197, 94, 0.85)";
+      ctx.fillRect(zone.x, zone.y, zone.w, zone.h);
+    }
+
+    // Underwater platforms (static, movable, and safe landing)
     for (const plat of platforms) {
-      ctx.fillStyle = "#0f3454";
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+      ctx.fillStyle = plat.safe ? "#0d3b3e" : "#0f3454";
+      ctx.strokeStyle = plat.safe ? "rgba(34, 197, 94, 0.75)" : "rgba(56, 189, 248, 0.45)";
       ctx.lineWidth = 2;
       ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
       ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
