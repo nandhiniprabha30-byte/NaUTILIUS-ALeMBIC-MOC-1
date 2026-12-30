@@ -1396,6 +1396,14 @@
       }
       return;
     }
+    if (state === "playing") {
+      if (e.code === "KeyQ") transferBallast("a", "b", 15);
+      else if (e.code === "KeyE") transferBallast("b", "a", 15);
+      else if (e.code === "KeyR") equalizeAlembic();
+      else if (e.code === "KeyC") condenseVapor();
+      else if (e.code === "KeyF") coolAlembic();
+      else if (e.code === "KeyV") ventAlembic();
+    }
     keys.add(e.code);
   });
 
