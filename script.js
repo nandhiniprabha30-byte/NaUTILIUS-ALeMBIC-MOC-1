@@ -126,7 +126,7 @@
         score += 50;
       }
       spawnParticles(rightXFixed(), 130, "#a855f7", 16, 150);
-      if (state === "playing" && selectedLevel === 1 && alembic.flasksFilled >= 3 && alembic.pureRun) {
+      if (state === "playing" && alembic.flasksFilled >= 3 && alembic.pureRun) {
         triggerLevelComplete();
       }
     }
@@ -715,9 +715,11 @@
       }
     }
 
-    // Update moving crushing depth hazards & collision detection
+    // Update moving crushing depth hazards (speed & range scale with ballast imbalance & pressure in Level 2+)
+    const imbalance = Math.abs(alembic.a - alembic.b) / 100;
+    const hazardScale = selectedLevel >= 2 ? 1.1 + imbalance * 0.9 + (alembic.pressure / 100) * 0.45 : 0.85;
     for (const c of crushers) {
-      c.phase += c.speed * (selectedLevel >= 2 ? 1.25 : 0.85) * dt;
+      c.phase += c.speed * hazardScale * dt;
       c.y = c.baseY + Math.sin(c.phase) * c.rangeY;
 
       const closestX = Math.max(c.x, Math.min(player.x, c.x + c.w));
