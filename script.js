@@ -65,9 +65,11 @@
     pressureVal.textContent = `${Math.round(alembic.pressure)} PSI`;
     pressureVal.style.color = alembic.pressure >= 80 ? "#f43f5e" : alembic.pressure >= 65 ? "#f59e0b" : "#38bdf8";
     flaskVal.textContent = `${alembic.flasksFilled} (${Math.round(alembic.flaskProgress)}%)`;
+    const targetFlasks = selectedLevel === 3 ? 5 : 3;
     const purityTag = alembic.pureRun ? "PURE" : "WARN";
-    objectiveVal.textContent = `${Math.min(3, alembic.flasksFilled)} / 3 ${purityTag}`;
-    objectiveVal.style.color = alembic.flasksFilled >= 3 ? "#22c55e" : alembic.pureRun ? "#38bdf8" : "#f59e0b";
+    objectiveVal.textContent = `${Math.min(targetFlasks, alembic.flasksFilled)} / ${targetFlasks} ${purityTag}`;
+    objectiveVal.style.color =
+      alembic.flasksFilled >= targetFlasks ? "#22c55e" : alembic.pureRun ? "#38bdf8" : "#f59e0b";
   }
 
   function transferBallast(from, to, amount) {
@@ -126,7 +128,8 @@
         score += 50;
       }
       spawnParticles(rightXFixed(), 130, "#a855f7", 16, 150);
-      if (state === "playing" && alembic.flasksFilled >= 3 && alembic.pureRun) {
+      const targetFlasks = selectedLevel === 3 ? 5 : 3;
+      if (state === "playing" && alembic.flasksFilled >= targetFlasks && alembic.pureRun) {
         triggerLevelComplete();
       }
     }
@@ -393,8 +396,11 @@
       localStorage.setItem(BEST_KEY, String(bestScore));
     }
     updateHud();
-    overlayTitle.textContent = "PURE ELIXIRS ISOLATED";
-    overlayDesc.textContent = `Level 1 Complete! You isolated 3 pure elixirs without overheating or crossing the pressure redline. Score: ${score}.`;
+    const isFinal = selectedLevel === 3;
+    overlayTitle.textContent = isFinal ? "FINAL CHALLENGE COMPLETE!" : "PURE ELIXIRS ISOLATED";
+    overlayDesc.textContent = isFinal
+      ? `Master Alchemist! You isolated all 5 pure elixirs in the Abyssal Vent without overheating or crossing the pressure redline. Final Score: ${score}.`
+      : `Level ${selectedLevel} Complete! You isolated 3 pure elixirs without overheating or crossing the pressure redline. Score: ${score}.`;
     startBtn.textContent = "REPLAY LEVEL";
     nextLevelBtn.style.display = selectedLevel < 3 ? "inline-block" : "none";
     levelSelect.style.display = "flex";
