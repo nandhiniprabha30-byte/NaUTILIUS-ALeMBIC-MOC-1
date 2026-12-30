@@ -35,6 +35,34 @@
   const H = canvas.height;
   const BEST_KEY = "nautilus_alembic_best_v1";
 
+  // Procedural Web Audio API underwater sound effects
+  let audioCtx = null;
+  function playTone(freq, duration, type = "sine", vol = 0.08, slideTo = null) {
+    try {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (slideTo) {
+        osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+      }
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (_) {
+      // Ignore audio errors if blocked by browser policy
+    }
+  }
+
   const LEVELS = {
     1: { name: "Sunlit Shallows", startWave: 1, topColor: "#062c49", bottomColor: "#020b16" },
     2: { name: "Twilight Trench", startWave: 3, topColor: "#071d38", bottomColor: "#020712" },
@@ -96,6 +124,7 @@
     alembic.b = Math.max(10, alembic.b - 15);
     alembic.pressure = Math.max(10, alembic.pressure - 22);
     alembic.flowTimer = 0.35;
+    playTone(190, 0.22, "triangle", 0.07, 90);
     spawnParticles(W / 2, 110, "#bae6fd", 14, 130);
     updateAlembicHud();
   }
@@ -103,12 +132,14 @@
   function coolAlembic() {
     alembic.temp = Math.max(20, alembic.temp - 18);
     alembic.pressure = Math.max(10, alembic.pressure - 8);
+    playTone(520, 0.16, "sine", 0.06, 280);
     spawnParticles(W / 2, 115, "#bae6fd", 10, 100);
     updateAlembicHud();
   }
 
   function condenseVapor() {
     if (alembic.temp >= 100) {
+      playTone(140, 0.25, "sawtooth", 0.08, 110);
       spawnParticles(W / 2, 110, "#f43f5e", 10, 120);
       return;
     }
@@ -137,7 +168,8 @@
       score += 10;
       updateHud();
     }
-    spawnParticles(W / 2, 145, "#22d3ee", 12, 110);
+    spawnParticles(W / 2, 145, "#22d3ee", 16, 130);
+    playTone(660, 0.18, "sine", 0.07, 880);
     updateAlembicHud();
   }
 
@@ -570,7 +602,8 @@
     ctx.textAlign = "center";
     ctx.fillText(`${Math.round(alembic.pressure)} PSI`, pgX, pgY + pgR + 11);
     if (isRedline) {
-      ctx.fillStyle = "#f43f5e";
+      const pulse = 0.55 + 0.45 * Math.sin(performance.now() * 0.012);
+      ctx.fillStyle = `rgba(244, 63, 94, ${pulse})`;
       ctx.font = "bold 10px Segoe UI, sans-serif";
       ctx.fillText("CRITICAL PRESSURE!", pgX, pgY - pgR - 6);
     }
@@ -1059,7 +1092,8 @@
     ctx.textAlign = "center";
     ctx.fillText(`${Math.round(alembic.pressure)} PSI`, pgX, pgY + pgR + 11);
     if (isRedline) {
-      ctx.fillStyle = "#f43f5e";
+      const pulse = 0.55 + 0.45 * Math.sin(performance.now() * 0.012);
+      ctx.fillStyle = `rgba(244, 63, 94, ${pulse})`;
       ctx.font = "bold 10px Segoe UI, sans-serif";
       ctx.fillText("CRITICAL PRESSURE!", pgX, pgY - pgR - 6);
     }
